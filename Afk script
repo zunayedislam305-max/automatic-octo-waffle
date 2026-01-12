@@ -1,0 +1,96 @@
+-- [[ Custom AFK Script by Gemini ]] --
+local goalMessage = "Goal: 5k Robux! Saving for my dream avatar! 🌟"
+local chatDelay = 15 
+local serverHopDelay = 900 -- 15 Minutes
+
+local triggers = {
+    robot = {"bot", "robot", "fake", "script"},
+    begging = {"pls robux", "give robux", "donate me", "money"}
+}
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local LocalPlayer = Players.LocalPlayer
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+
+function sendMessage(msg)
+    local args = {[1] = msg, [2] = "All"}
+    pcall(function()
+        ReplicatedStorage.DefaultChatSystemChatEvents.SayMessageRequest:FireServer(unpack(args))
+    end)
+end
+
+function startDance() sendMessage("/e dance3") end
+
+spawn(function()
+    wait(serverHopDelay)
+    sendMessage("Server hopping for new donors! Bye! 👋")
+    wait(3)
+    local PlaceID = game.PlaceId
+    local Servers = HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/"..PlaceID.."/servers/Public?sortOrder=Asc&limit=100"))
+    for _, s in pairs(Servers.data) do
+        if s.playing ~= s.maxPlayers and s.id ~= game.JobId then
+            TeleportService:TeleportToPlaceInstance(PlaceID, s.id, LocalPlayer)
+            break
+        end
+    end
+end)
+
+local leaderstats = LocalPlayer:WaitForChild("leaderstats")
+local raisedStat = leaderstats:WaitForChild("Raised")
+
+raisedStat.Changed:Connect(function(newVal)
+    Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    Humanoid = Character:WaitForChild("Humanoid")
+    Humanoid.Jump = true
+    wait(0.5)
+    Humanoid.Jump = true 
+    sendMessage("OMG! Thank you so much! 5k Goal is closer! ❤️")
+    wait(2)
+    startDance()
+end)
+
+Players.PlayerChatted:Connect(function(chatType, player, message, targetPlayer)
+    if player == LocalPlayer then return end
+    local lowerMsg = string.lower(message)
+    for _, word in ipairs(triggers.robot) do
+        if string.find(lowerMsg, word) then
+            wait(2)
+            sendMessage("No, I am not a robot. I am just AFK saving Robux.")
+            return
+        end
+    end
+    for _, word in ipairs(triggers.begging) do
+        if string.find(lowerMsg, word) then
+            wait(2)
+            sendMessage("Sorry, I am saving Robux for myself.")
+            return
+        end
+    end
+end)
+
+local virtualUser = game:GetService("VirtualUser")
+LocalPlayer.Idled:connect(function()
+    virtualUser:CaptureController()
+    virtualUser:ClickButton2(Vector2.new())
+end)
+
+spawn(function()
+    wait(2)
+    startDance()
+    while true do
+        sendMessage(goalMessage)
+        wait(chatDelay)
+        startDance()
+        local randomMsgs = {
+             "Goal: 5k! Please help me reach it! 🙏",
+             "Dancing for donations! Check my booth! 💃",
+             "I am AFK but I will see your donation! ❤️"
+        }
+        sendMessage(randomMsgs[math.random(1, #randomMsgs)])
+        wait(chatDelay)
+    end
+end)
